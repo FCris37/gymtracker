@@ -189,7 +189,127 @@ function Timer({ seconds, onStop }) {
   );
 }
 
-function ExerciseCard({ ex, idx, sets, onSetChange, onTimerStart }) {
+function ExerciseEditor({ ex, idx, dayName, onSave, onClose }) {
+  const [name, setName] = useState(ex.name);
+  const [desc, setDesc] = useState(ex.desc);
+  const [sets, setSets] = useState(String(ex.sets));
+  const [reps, setReps] = useState(ex.reps);
+  const [tip, setTip] = useState(ex.tip || "");
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiSuggestions, setAiSuggestions] = useState(null);
+  const [aiError, setAiError] = useState(null);
+
+  async function askAI() {
+    setAiLoading(true);
+    setAiSuggestions(null);
+    setAiError(null);
+    try {
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "claude-sonnet-4-6",
+          max_tokens: 1000,
+          system: "Eres un entrenador personal experto. Responde SOLO con JSON válido, sin texto antes ni después, sin backticks. El JSON debe tener exactamente esta estructura: {\"alternativas\": [{\"nombre\": string, \"motivo\": string, \"nivel\": string}]} con exactamente 3 alternativas. El campo nivel debe ser uno de: Más fácil, Similar, Más difícil.",
+          messages: [{
+            role: "user",
+            content: `El usuario está haciendo "${name}" (${desc}) en el día de ${dayName}. Dame 3 ejercicios alternativos que trabajen los mismos músculos. Variedad: uno más fácil, uno similar, uno más difícil o con variación interesante.`
+          }]
+        })
+      });
+      const data = await res.json();
+      const text = data.content.map(i => i.text || "").join("").trim();
+      const parsed = JSON.parse(text);
+      setAiSuggestions(parsed.alternativas);
+    } catch (e) {
+      setAiError("No se pudo conectar con el asistente. Inténtalo de nuevo.");
+    }
+    setAiLoading(false);
+  }
+
+  function applyAlt(alt) {
+    setName(alt.nombre);
+    setDesc(alt.motivo);
+    setAiSuggestions(null);
+  }
+
+  function handleSave() {
+    onSave(idx, { ...ex, name, desc, sets: parseInt(sets) || ex.sets, reps, tip });
+    onClose();
+  }
+
+  const overlay = { position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", zIndex: 500, display: "flex", alignItems: "flex-end" };
+  const panel = { background: "#0e1119", borderRadius: "20px 20px 0 0", padding: "20px 16px 32px", width: "100%", maxWidth: 480, margin: "0 auto", maxHeight: "85vh", overflowY: "auto" };
+  const input = { background: "#161b26", border: "1px solid #1f2535", borderRadius: 10, padding: "10px 12px", color: "#e2e8f0", fontSize: 14, width: "100%", outline: "none", fontFamily: "inherit", marginTop: 6 };
+  const label = { fontSize: 11, color: "#64748b", fontWeight: 700, textTransform: "uppercase", letterSpacing: 1 };
+
+  return (
+    <div style={overlay} onClick={onClose}>
+      <div style={panel} onClick={e => e.stopPropagation()}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: "#f97316" }}>Editar ejercicio</div>
+          <button onClick={onClose} style={{ background: "none", border: "none", color: "#64748b", fontSize: 22, cursor: "pointer" }}>✕</button>
+        </div>
+
+        <div style={{ marginBottom: 12 }}>
+          <div style={label}>Nombre</div>
+          <input style={input} value={name} onChange={e => setName(e.target.value)} />
+        </div>
+        <div style={{ marginBottom: 12 }}>
+          <div style={label}>Descripción</div>
+          <input style={input} value={desc} onChange={e => setDesc(e.target.value)} />
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 12 }}>
+          <div>
+            <div style={label}>Series</div>
+            <input style={input} type="number" value={sets} onChange={e => setSets(e.target.value)} inputMode="numeric" />
+          </div>
+          <div>
+            <div style={label}>Reps</div>
+            <input style={input} value={reps} onChange={e => setReps(e.target.value)} />
+          </div>
+        </div>
+        <div style={{ marginBottom: 16 }}>
+          <div style={label}>Consejo técnico</div>
+          <textarea style={{ ...input, resize: "none", minHeight: 70, lineHeight: 1.5 }} value={tip} onChange={e => setTip(e.target.value)} />
+        </div>
+
+        <button onClick={askAI} disabled={aiLoading}
+          style={{ width: "100%", padding: "12px 0", background: aiLoading ? "#1f2535" : "linear-gradient(135deg,#6B21C8,#9333ea)", border: "none", borderRadius: 12, color: "#fff", fontFamily: "'Syne',sans-serif", fontSize: 14, fontWeight: 700, cursor: aiLoading ? "not-allowed" : "pointer", marginBottom: 12 }}>
+          {aiLoading ? "⏳ Buscando alternativas..." : "🤖 Sugerirme ejercicios alternativos"}
+        </button>
+
+        {aiError && <div style={{ fontSize: 13, color: "#ef4444", marginBottom: 12, textAlign: "center" }}>{aiError}</div>}
+
+        {aiSuggestions && (
+          <div style={{ marginBottom: 16 }}>
+            <div style={{ fontSize: 11, color: "#64748b", fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, marginBottom: 8 }}>Alternativas · Toca para aplicar</div>
+            {aiSuggestions.map((alt, i) => {
+              const lvlColor = alt.nivel === "Más fácil" ? "#22c55e" : alt.nivel === "Más difícil" ? "#ef4444" : "#38bdf8";
+              return (
+                <div key={i} onClick={() => applyAlt(alt)}
+                  style={{ background: "#161b26", border: "1px solid #1f2535", borderRadius: 12, padding: "12px 14px", marginBottom: 8, cursor: "pointer" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
+                    <div style={{ fontWeight: 700, fontSize: 14, color: "#e2e8f0" }}>{alt.nombre}</div>
+                    <span style={{ fontSize: 10, fontWeight: 700, padding: "3px 8px", borderRadius: 99, background: lvlColor + "22", color: lvlColor }}>{alt.nivel}</span>
+                  </div>
+                  <div style={{ fontSize: 12, color: "#64748b", lineHeight: 1.4 }}>{alt.motivo}</div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        <button onClick={handleSave}
+          style={{ width: "100%", padding: "14px 0", background: "linear-gradient(135deg,#f97316,#ea580c)", border: "none", borderRadius: 12, color: "#fff", fontFamily: "'Syne',sans-serif", fontSize: 15, fontWeight: 800, cursor: "pointer" }}>
+          ✅ Guardar cambios
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function ExerciseCard({ ex, idx, sets, onSetChange, onTimerStart, onEditRequest }) {
   function toggleDone(si) {
     const updated = sets.map((s, i) => i === si ? { ...s, done: !s.done } : s);
     onSetChange(idx, updated);
@@ -199,8 +319,8 @@ function ExerciseCard({ ex, idx, sets, onSetChange, onTimerStart }) {
     onSetChange(idx, sets.map((s, i) => i === si ? { ...s, [field]: val } : s));
   }
   function addSet() {
-    const last = sets[sets.length - 1];
-    onSetChange(idx, [...sets, { reps: last.reps, weight: last.weight, done: false }]);
+    const last = sets[sets.length - 1] || { reps: ex.reps, weight: ex.weight ? "" : "-", done: false };
+    onSetChange(idx, [...sets, { ...last, done: false }]);
   }
   return (
     <div style={{ background: "#161b26", border: "1px solid #1f2535", borderRadius: 14, marginBottom: 12, overflow: "hidden" }}>
@@ -210,10 +330,14 @@ function ExerciseCard({ ex, idx, sets, onSetChange, onTimerStart }) {
           <div style={{ fontWeight: 700, fontSize: 15, color: "#e2e8f0" }}>{ex.name}</div>
           <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>{ex.desc}</div>
         </div>
+        <button onClick={() => onEditRequest(idx)}
+          style={{ background: "rgba(107,33,200,0.15)", border: "1px solid rgba(107,33,200,0.35)", borderRadius: 8, padding: "7px 10px", color: "#a78bfa", fontSize: 12, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap", flexShrink: 0 }}>
+          ✏️ Editar
+        </button>
         {ex.video && (
           <a href={"https://www.youtube.com/watch?v=" + ex.video} target="_blank" rel="noreferrer"
             style={{ display: "flex", alignItems: "center", gap: 5, background: "rgba(255,0,0,0.12)", border: "1px solid rgba(255,60,60,0.3)", borderRadius: 8, padding: "7px 11px", color: "#ff5555", fontSize: 11, fontWeight: 700, textDecoration: "none", whiteSpace: "nowrap", flexShrink: 0 }}>
-            ▶ YouTube
+            ▶
           </a>
         )}
       </div>
@@ -292,14 +416,30 @@ function App() {
   const [weightInput, setWeightInput] = useState("");
   const [timerSecs, setTimerSecs] = useState(null);
   const [toast, setToast] = useState(null);
+  const [editingIdx, setEditingIdx] = useState(null);
+  const [days, setDays] = useState(DAYS);
 
   useEffect(() => { setWeightInput(String(weightKg)); }, [weightKg]);
 
   function saveHistory(h) { setHistory(h); try { localStorage.setItem("gymHistory5", JSON.stringify(h)); } catch {} }
 
+  function handleSaveExercise(exIdx, updatedEx) {
+    setDays(prev => prev.map(d => {
+      if (d.id !== currentDay.id) return d;
+      const newExercises = d.exercises.map((ex, i) => i === exIdx ? updatedEx : ex);
+      return { ...d, exercises: newExercises };
+    }));
+    setCurrentDay(prev => ({
+      ...prev,
+      exercises: prev.exercises.map((ex, i) => i === exIdx ? updatedEx : ex)
+    }));
+    setToast("✅ Ejercicio actualizado");
+  }
+
   function openDay(day) {
-    setCurrentDay(day);
-    setSets(day.exercises ? initSets(day.exercises) : {});
+    const liveDay = days.find(d => d.id === day.id) || day;
+    setCurrentDay(liveDay);
+    setSets(liveDay.exercises ? initSets(liveDay.exercises) : {});
     setScreen("workout");
   }
 
@@ -390,7 +530,7 @@ function App() {
               </div>
             </div>
             <div style={sectionTitle}>Esta semana</div>
-            {DAYS.map(day => (
+            {days.map(day => (
               <div key={day.id} onClick={() => openDay(day)}
                 style={{ background: "#161b26", border: "1px solid #1f2535", borderRadius: 16, padding: 16, cursor: "pointer", display: "flex", alignItems: "center", gap: 14, position: "relative", overflow: "hidden", marginBottom: 10, borderLeft: "3px solid " + TYPE_COLORS[day.type] }}>
                 <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 36, color: TYPE_COLORS[day.type], lineHeight: 1, minWidth: 32 }}>{day.label}</div>
@@ -432,8 +572,17 @@ function App() {
             ) : (
               <>
                 {currentDay.exercises.map((ex, i) => (
-                  <ExerciseCard key={i} ex={ex} idx={i} sets={sets[i] || []} onSetChange={handleSetChange} onTimerStart={secs => setTimerSecs(secs)} />
+                  <ExerciseCard key={i} ex={ex} idx={i} sets={sets[i] || []} onSetChange={handleSetChange} onTimerStart={secs => setTimerSecs(secs)} onEditRequest={setEditingIdx} />
                 ))}
+                {editingIdx !== null && currentDay.exercises[editingIdx] && (
+                  <ExerciseEditor
+                    ex={currentDay.exercises[editingIdx]}
+                    idx={editingIdx}
+                    dayName={currentDay.name}
+                    onSave={handleSaveExercise}
+                    onClose={() => setEditingIdx(null)}
+                  />
+                )}
                 <button onClick={finishWorkout} style={{ width: "100%", padding: 16, background: "linear-gradient(135deg,#f97316,#ea580c)", border: "none", borderRadius: 14, color: "#fff", fontFamily: "'Syne',sans-serif", fontSize: 16, fontWeight: 800, cursor: "pointer", marginTop: 8 }}>
                   💪 Finalizar entrenamiento
                 </button>
