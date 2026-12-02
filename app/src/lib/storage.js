@@ -9,6 +9,7 @@ export const KEYS = {
   settings: "gymSettings",
   active: "gymActive",
   diet: "gymDietLog",
+  kcal: "gymKcal",
 };
 
 export function read(key, fallback) {

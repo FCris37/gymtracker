@@ -3,19 +3,24 @@ import Header from "../components/Header";
 import WeightChart from "../components/WeightChart";
 import { formatShort, isThisWeek, weekStreak } from "../lib/dates";
 
-export default function Stats({ history, weights, settings, progress, onAddWeight, onDeleteWeight, onSaveSettings, onExport, onImport }) {
+export default function Stats({ history, weights, settings, progress, kcal, onAddWeight, onDeleteWeight, onSaveSettings, onExport, onImport }) {
   const [kg, setKg] = useState(progress.currentKg ? String(progress.currentKg) : "");
   const [editing, setEditing] = useState(false);
   const [start, setStart] = useState(String(settings.startKg));
   const [goal, setGoal] = useState(String(settings.goalKg));
+  const [kcalGoal, setKcalGoal] = useState(String(settings.kcalGoal));
   const fileRef = useRef(null);
 
   const stamps = history.map(e => e.timestamp || e.id);
+  const kcalDays = Object.entries((kcal && kcal.days) || {}).filter(([k]) => new Date(k) >= new Date(Date.now() - 7 * 864e5));
+  const kcalAvg = kcalDays.length ? Math.round(kcalDays.reduce((a, [, v]) => a + v, 0) / kcalDays.length) : "—";
   const tiles = [
     { val: history.length, label: "Entrenos totales", color: "var(--orange)" },
     { val: history.filter(e => isThisWeek(e.timestamp || e.id)).length, label: "Esta semana", color: "var(--blue)" },
     { val: weekStreak(stamps), label: "Semanas seguidas", color: "var(--green)" },
     { val: history.reduce((s, e) => s + e.exercises.reduce((a, x) => a + x.done, 0), 0), label: "Series hechas", color: "var(--yellow)" },
+    { val: kcalAvg, label: "kcal/día (7 días)", color: "var(--green)" },
+    { val: weights.length, label: "Pesajes", color: "var(--blue)" },
   ];
 
   function submitWeight(e) {
@@ -26,7 +31,8 @@ export default function Stats({ history, weights, settings, progress, onAddWeigh
   function submitSettings(e) {
     e.preventDefault();
     const s = parseFloat(start.replace(",", ".")), g = parseFloat(goal.replace(",", "."));
-    if (s > 0 && g > 0 && s !== g) { onSaveSettings({ startKg: s, goalKg: g }); setEditing(false); }
+    const k = parseInt(kcalGoal, 10);
+    if (s > 0 && g > 0 && s !== g && k >= 800 && k <= 6000) { onSaveSettings({ startKg: s, goalKg: g, kcalGoal: k }); setEditing(false); }
   }
 
   return (
@@ -90,6 +96,8 @@ export default function Stats({ history, weights, settings, progress, onAddWeigh
                 <input className="input" type="text" inputMode="decimal" value={start} onChange={e => setStart(e.target.value)} /></label>
               <label className="field"><span>Peso objetivo (kg)</span>
                 <input className="input" type="text" inputMode="decimal" value={goal} onChange={e => setGoal(e.target.value)} /></label>
+              <label className="field"><span>Calorías al día (objetivo)</span>
+                <input className="input" type="text" inputMode="numeric" value={kcalGoal} onChange={e => setKcalGoal(e.target.value)} /></label>
               <div className="row gap mt8">
                 <button type="button" className="btn btn-ghost grow" onClick={() => setEditing(false)}>Cancelar</button>
                 <button type="submit" className="btn btn-primary grow">Guardar</button>
@@ -97,7 +105,7 @@ export default function Stats({ history, weights, settings, progress, onAddWeigh
             </form>
           ) : (
             <div className="row-between">
-              <span className="small">Objetivo: {settings.startKg} → {settings.goalKg} kg</span>
+              <span className="small">Objetivo: {settings.startKg} → {settings.goalKg} kg · {settings.kcalGoal} kcal/día</span>
               <button className="btn btn-ghost" onClick={() => setEditing(true)}>Cambiar</button>
             </div>
           )}

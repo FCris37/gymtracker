@@ -33,6 +33,7 @@ export default function App() {
   const [settings, setSettings] = usePersistentState(KEYS.settings, DEFAULT_SETTINGS);
   const [active, setActive] = usePersistentState(KEYS.active, null);
   const [dietLog, setDietLog] = usePersistentState(KEYS.diet, {});
+  const [kcal, setKcal] = usePersistentState(KEYS.kcal, { days: {}, updatedAt: null });
   const [timer, setTimer] = useState(null);
   const [toast, setToast] = useState(null);
   const [confirm, setConfirm] = useState(null);
@@ -212,6 +213,26 @@ export default function App() {
     });
   }
 
+  // Calorias importadas de Apple Salud (Yazio). El dia mas antiguo del lote puede venir
+  // incompleto, asi que no pisa un valor que ya teniamos.
+  function importKcal(parsed) {
+    const keys = Object.keys(parsed).sort();
+    setKcal(k => {
+      const days = { ...(k.days || {}) };
+      keys.forEach((key, i) => {
+        if (i === 0 && keys.length > 1 && days[key] != null) return;
+        days[key] = parsed[key];
+      });
+      const limit = dayKey(Date.now() - 120 * 864e5);
+      for (const key of Object.keys(days)) if (key < limit) delete days[key];
+      return { days, updatedAt: new Date().toISOString() };
+    });
+    return keys.length;
+  }
+  function manualKcal(value) {
+    setKcal(k => ({ days: { ...(k.days || {}), [dayKey()]: value }, updatedAt: new Date().toISOString() }));
+  }
+
   // ------------------------------------------------------------ render
   const doneThisWeek = useMemo(
     // Las entradas de la version anterior no tienen dayId: se deduce por el nombre del dia
@@ -228,10 +249,11 @@ export default function App() {
         <Workout day={viewDay} active={workoutActive} onBack={() => go("home")} onSwitchMode={switchMode}
           onSetsChange={setsChange} onSetDone={setDone} onFinish={finishWorkout} />
       )}
-      {screen === "diet" && <Diet eatenToday={eatenToday} onToggleMeal={toggleMeal} />}
+      {screen === "diet" && <Diet eatenToday={eatenToday} onToggleMeal={toggleMeal} kcal={kcal} kcalGoal={settings.kcalGoal || DEFAULT_SETTINGS.kcalGoal}
+        onImportKcal={importKcal} onManualKcal={manualKcal} notify={notify} />}
       {screen === "history" && <History history={history} onDelete={deleteHistory} />}
       {screen === "stats" && (
-        <Stats history={history} weights={sortedWeights} settings={settings} progress={progress}
+        <Stats history={history} weights={sortedWeights} settings={{ ...DEFAULT_SETTINGS, ...settings }} progress={progress} kcal={kcal}
           onAddWeight={addWeight} onDeleteWeight={deleteWeight} onSaveSettings={saveSettings}
           onExport={doExport} onImport={doImport} />
       )}
