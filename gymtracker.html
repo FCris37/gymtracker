@@ -5,21 +5,24 @@
 <meta name="claude:search" content="Registro de gimnasio con rutina de cuerpo entero, series y pesos, menú semanal, historial y peso corporal. Una app de entrenamiento para el móvil con botones grandes.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
-:root{--bg:#fff6e9;--card:#fff;--ink:#23163f;--mut:#5d5275;--line:#e4d8f2;--acc:#6a2cf5;--ok:#0f8a4f;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{--bg:#f3f5f9;--card:#fff;--ink:#101b33;--mut:#56617a;--line:#dde2ec;--acc:#1d4ed8;--ok:#0f766e;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:inherit}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 ui-rounded,system-ui,sans-serif}
-main,nav{max-width:520px;margin:auto;padding:12px}
-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-button,input{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:14px;min-height:46px;padding:6px 8px;font-weight:700}
-input{font-weight:400}
-button[aria-pressed=true],.go{background:var(--acc);color:#fff;border-color:var(--acc)}
-h1{font-size:34px;line-height:1.1;margin:8px 0;color:#fff;background:linear-gradient(120deg,#6a2cf5,#d6246e);border-radius:22px;padding:26px 18px}
-.box{--c:#d6246e;background:var(--card);border:3px solid var(--c);border-radius:20px;overflow:hidden;padding:0 14px 14px;margin:14px 0}
-.box:nth-of-type(4n+2){--c:#0b7a75}.box:nth-of-type(4n+3){--c:#c2500a}.box:nth-of-type(4n){--c:#2457d6}
-.box h2{font-size:19px;margin:0 -14px 10px;padding:10px 14px;background:var(--c);color:#fff}
-small,p{color:var(--mut)}p{margin:6px 0 8px}
-.set{display:grid;grid-template-columns:1fr 1fr 60px;gap:6px;margin-top:6px;align-items:center}.set input{width:100%;min-width:0}
-.set .done{background:var(--ok);border-color:var(--ok);color:#fff}a{color:var(--acc);font-weight:700}.wide{width:100%;margin-top:8px;min-height:56px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main,nav{max-width:520px;margin:auto;padding:12px 16px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+button,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:46px;padding:6px 8px}
+button{font-weight:600}
+nav button{font-size:14px;border:0;background:transparent;color:var(--mut);border-bottom:3px solid transparent;border-radius:0;padding:4px 0}
+nav button[aria-pressed=true]{color:var(--acc);border-color:var(--acc)}
+main button[aria-pressed=true],.go{background:var(--acc);color:#fff;border-color:var(--acc)}
+h1{font-size:28px;letter-spacing:-.5px;line-height:1.15;margin:4px 0 12px;color:#fff;background:linear-gradient(135deg,#0b1b45,#1d4ed8 65%,#0f766e);border-radius:16px;padding:28px 20px}
+.box{--c:#1d4ed8;background:var(--card);border-radius:14px;border-top:5px solid var(--c);box-shadow:0 2px 10px #101b3314;padding:14px 16px;margin:14px 0}
+.box:nth-of-type(4n+2){--c:#0f766e}.box:nth-of-type(4n+3){--c:#c2410c}.box:nth-of-type(4n){--c:#6d28d9}
+.box h2{font-size:17px;margin:0;color:var(--c)}
+small,p{color:var(--mut)}p{margin:6px 0 10px}
+.set{display:grid;grid-template-columns:1fr 1fr 56px;gap:8px;margin-top:8px;align-items:center}.set input{width:100%;min-width:0}
+.set .done{background:var(--ok);border-color:var(--ok);color:#fff}a{color:var(--acc);font-weight:600;text-decoration:none}.wide{width:100%;margin-top:10px}
+progress{accent-color:var(--ok)}
 </style></head><body>
 <nav id="nav"></nav><main id="m"></main>
 <script>
@@ -39,17 +42,17 @@ const MENU=[["Lunes","Avena con leche y plátano","Pollo, arroz integral y ensal
 ["Domingo","Avena con fruta y canela","Pollo con patatas y pimientos","Tortilla francesa y tomate"]];
 let mem={};
 try{mem=JSON.parse(localStorage.getItem("gt6"))||{}}catch(e){}
-const S=Object.assign({hist:[],pesos:[],kg:{},ses:{},corta:false},mem);
+const S=Object.assign({hist:[],pesos:[],med:[],kg:{},ses:{},corta:false},mem);
 const save=()=>{try{localStorage.setItem("gt6",JSON.stringify(S))}catch(e){}};
 const hoy=()=>new Date().toLocaleDateString("es-ES",{weekday:"short",day:"numeric",month:"short"});
 const $=id=>document.getElementById(id);
 const nEx=()=>S.corta?3:EX.length;
 let tab=0,msg="";
 function draw(){
-$("nav").innerHTML=["🏋️ Entreno","🥗 Dieta","📅 Historial","⚖️ Peso"].map((t,i)=>`<button aria-pressed="${i==tab}" onclick="tab=${i};msg='';draw()">${t}</button>`).join("");
+$("nav").innerHTML=["Entreno","Dieta","Historial","Medidas"].map((t,i)=>`<button aria-pressed="${i==tab}" onclick="tab=${i};msg='';draw()">${t}</button>`).join("");
 let h="";
 if(tab==0){
-h=`<h1>💪 ¡A por ello!</h1><p>Lunes, miércoles y viernes. Poco peso las dos primeras semanas: que te sobren 3 o 4 repeticiones.</p>
+h=`<h1>Entrenamiento de hoy</h1><p>Lunes, miércoles y viernes. Poco peso las dos primeras semanas: que te sobren 3 o 4 repeticiones.</p>
 <button aria-pressed="${!S.corta}" onclick="S.corta=false;save();draw()">Completo, 45 min</button> <button aria-pressed="${S.corta}" onclick="S.corta=true;save();draw()">Voy reventado</button>`;
 EX.slice(0,nEx()).forEach((e,i)=>{h+=`<div class="box"><h2>${e[0]}</h2><p>${e[1]} × ${e[2]}. ${e[3]}<br><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(e[0]+" técnica")}">Buscar vídeo</a></p>`;
 for(let s=0;s<e[1];s++){const k=i+"-"+s,d=S.ses[k];
@@ -58,11 +61,20 @@ h+="</div>"});
 h+=`<button class="go wide" onclick="fin()">Guardar entreno</button><p role="status">${msg}</p>`}
 if(tab==1)h="<h1>Menú semanal</h1><p>Unas 1.800 kcal. Puedes intercambiar días.</p>"+MENU.map(d=>`<div class="box"><h2>${d[0]}</h2><p>Desayuno: ${d[1]}<br>Comida: ${d[2]}<br>Cena: ${d[3]}<br>Entre horas: fruta y yogur</p></div>`).join("");
 if(tab==2)h="<h1>Historial</h1>"+(S.hist.length?S.hist.map((x,i)=>`<div class="box"><h2>${x.f}</h2><p>${x.n} series hechas</p><button onclick="if(this.dataset.ok){S.hist.splice(${i},1);save();draw()}else{this.dataset.ok=1;this.textContent='Toca otra vez para borrar'}">Borrar</button></div>`).join(""):"<p>Marca tus series y guarda el primer entreno.</p>");
-if(tab==3)h=`<h1>Peso</h1><p>Objetivo: 85 kg</p><input id="p" type="number" step="0.1" inputmode="decimal" placeholder="kg de hoy"> <button class="go" onclick="peso()">Guardar peso</button>`+S.pesos.map(x=>`<div class="box"><h2>${x.v} kg</h2><p>${x.f}</p></div>`).join("");
+if(tab==3)h=medidas()+`<h1>Peso</h1><p>Objetivo: 85 kg</p><input id="p" type="number" step="0.1" inputmode="decimal" placeholder="kg de hoy"> <button class="go" onclick="peso()">Guardar peso</button>`+S.pesos.map(x=>`<div class="box"><h2>${x.v} kg</h2><p>${x.f}</p></div>`).join("");
 $("m").innerHTML=h}
+const ZONAS=["Cintura","Pecho","Cadera","Brazo","Muslo"];
+function medidas(){const a=new Date();
+const dias=new Set(S.hist.filter(x=>x.t&&new Date(x.t).getMonth()==a.getMonth()&&new Date(x.t).getFullYear()==a.getFullYear()).map(x=>x.f)).size;
+let h=`<h1>Mi progreso</h1><div class="box"><h2>Este mes: ${dias} de 12 días</h2><progress max="12" value="${dias}" style="width:100%;height:20px"></progress></div><p>Mide en cm cada 4 semanas, en ayunas y en el mismo punto.</p>`;
+h+=ZONAS.map((z,i)=>{const v=S.med.filter(x=>x.z==i);const d=v.length>1?+(v[0].v-v[v.length-1].v).toFixed(1):null;
+return `<div class="box"><h2>${z}</h2><p>${v.length?`Ahora ${v[0].v} cm (${v[0].f})`+(d!==null?`. Desde el inicio: ${d>0?"+":""}${d} cm`:""):"Sin medidas todavía"}</p><div style="display:flex;gap:6px"><input id="z${i}" type="number" step="0.1" inputmode="decimal" placeholder="cm" style="min-width:0;flex:1"><button onclick="medir(${i})">Guardar</button></div>${v.length?`<button class="wide" onclick="quitar(${i})">Borrar la última</button>`:""}</div>`}).join("");
+return h}
+function medir(i){const v=+$("z"+i).value;if(v>0){S.med.unshift({z:i,v,f:hoy()});save();draw()}}
+function quitar(i){S.med.splice(S.med.findIndex(x=>x.z==i),1);save();draw()}
 function peso(){const v=+$("p").value;if(v>0){S.pesos.unshift({f:hoy(),v});save();draw()}}
 function fin(){const n=Object.entries(S.ses).filter(([k,v])=>v&&parseInt(k)<nEx()).length;
 if(!n){msg="Marca al menos una serie con ✓.";return draw()}
-S.hist.unshift({f:hoy(),n});S.ses={};save();msg="Entreno guardado.";draw()}
+S.hist.unshift({f:hoy(),n,t:Date.now()});S.ses={};save();msg="Entreno guardado.";draw()}
 draw();
 </script></body></html>
