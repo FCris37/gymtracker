@@ -5,20 +5,21 @@
 <meta name="claude:search" content="Registro de gimnasio con rutina de cuerpo entero, series y pesos, menú semanal, historial y peso corporal. Una app de entrenamiento para el móvil con botones grandes.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
-:root{--bg:#eef0f2;--card:#fff;--ink:#17202a;--mut:#5b6774;--line:#cfd5dc;--acc:#1f5fbf;--on:#fff;--ok:#1d7a46;color-scheme:light}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#141b22;--card:#1e2731;--ink:#eef2f6;--mut:#9aa7b5;--line:#35414e;--acc:#6ea8ff;--on:#0d1724;--ok:#5fd393;color-scheme:dark}}
-:root[data-theme=dark]{--bg:#141b22;--card:#1e2731;--ink:#eef2f6;--mut:#9aa7b5;--line:#35414e;--acc:#6ea8ff;--on:#0d1724;--ok:#5fd393;color-scheme:dark}
-:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}*{box-sizing:inherit}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+:root{--bg:#fff6e9;--card:#fff;--ink:#23163f;--mut:#5d5275;--line:#e4d8f2;--acc:#6a2cf5;--ok:#0f8a4f;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 ui-rounded,system-ui,sans-serif}
 main,nav{max-width:520px;margin:auto;padding:12px}
 nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-button,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 8px}
-button[aria-pressed=true],.go{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:700}
-h1{font:800 34px/1 "Arial Narrow",system-ui,sans-serif;margin:8px 0}
-.box{background:var(--card);border-radius:10px;padding:12px;margin:10px 0;border-left:8px solid var(--acc)}
-.box h2{font-size:18px;margin:0}small,p{color:var(--mut)}p{margin:4px 0 8px}
-.set{display:grid;grid-template-columns:1fr 1fr 56px;gap:6px;margin-top:6px;align-items:center}.set input{width:100%;min-width:0}
-.set .done{background:var(--ok);color:var(--bg)}a{color:var(--acc)}.wide{width:100%;margin-top:8px}
+button,input{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:14px;min-height:46px;padding:6px 8px;font-weight:700}
+input{font-weight:400}
+button[aria-pressed=true],.go{background:var(--acc);color:#fff;border-color:var(--acc)}
+h1{font-size:34px;line-height:1.1;margin:8px 0;color:#fff;background:linear-gradient(120deg,#6a2cf5,#d6246e);border-radius:22px;padding:26px 18px}
+.box{--c:#d6246e;background:var(--card);border:3px solid var(--c);border-radius:20px;overflow:hidden;padding:0 14px 14px;margin:14px 0}
+.box:nth-of-type(4n+2){--c:#0b7a75}.box:nth-of-type(4n+3){--c:#c2500a}.box:nth-of-type(4n){--c:#2457d6}
+.box h2{font-size:19px;margin:0 -14px 10px;padding:10px 14px;background:var(--c);color:#fff}
+small,p{color:var(--mut)}p{margin:6px 0 8px}
+.set{display:grid;grid-template-columns:1fr 1fr 60px;gap:6px;margin-top:6px;align-items:center}.set input{width:100%;min-width:0}
+.set .done{background:var(--ok);border-color:var(--ok);color:#fff}a{color:var(--acc);font-weight:700}.wide{width:100%;margin-top:8px;min-height:56px}
 </style></head><body>
 <nav id="nav"></nav><main id="m"></main>
 <script>
@@ -45,10 +46,10 @@ const $=id=>document.getElementById(id);
 const nEx=()=>S.corta?3:EX.length;
 let tab=0,msg="";
 function draw(){
-$("nav").innerHTML=["Entreno","Dieta","Historial","Peso"].map((t,i)=>`<button aria-pressed="${i==tab}" onclick="tab=${i};msg='';draw()">${t}</button>`).join("");
+$("nav").innerHTML=["🏋️ Entreno","🥗 Dieta","📅 Historial","⚖️ Peso"].map((t,i)=>`<button aria-pressed="${i==tab}" onclick="tab=${i};msg='';draw()">${t}</button>`).join("");
 let h="";
 if(tab==0){
-h=`<h1>Synergym</h1><p>Lunes, miércoles y viernes. Poco peso las dos primeras semanas: que te sobren 3 o 4 repeticiones.</p>
+h=`<h1>💪 ¡A por ello!</h1><p>Lunes, miércoles y viernes. Poco peso las dos primeras semanas: que te sobren 3 o 4 repeticiones.</p>
 <button aria-pressed="${!S.corta}" onclick="S.corta=false;save();draw()">Completo, 45 min</button> <button aria-pressed="${S.corta}" onclick="S.corta=true;save();draw()">Voy reventado</button>`;
 EX.slice(0,nEx()).forEach((e,i)=>{h+=`<div class="box"><h2>${e[0]}</h2><p>${e[1]} × ${e[2]}. ${e[3]}<br><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(e[0]+" técnica")}">Buscar vídeo</a></p>`;
 for(let s=0;s<e[1];s++){const k=i+"-"+s,d=S.ses[k];
