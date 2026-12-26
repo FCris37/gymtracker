@@ -1,12 +1,67 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-<meta charset="UTF-8">
-<meta http-equiv="refresh" content="0; url=./">
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>GymTracker</title>
-<script>location.replace("./");</script>
-</head>
-<body style="background:#080a0f;color:#e2e8f0;font-family:sans-serif;padding:24px">
-La app se ha movido. <a href="./" style="color:#f97316">Abrir GymTracker</a>
-</body>
-</html>
+<meta name="claude:search" content="Registro de gimnasio con rutina de cuerpo entero, series y pesos, menú semanal, historial y peso corporal. Una app de entrenamiento para el móvil con botones grandes.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{--bg:#eef0f2;--card:#fff;--ink:#17202a;--mut:#5b6774;--line:#cfd5dc;--acc:#1f5fbf;--on:#fff;--ok:#1d7a46;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#141b22;--card:#1e2731;--ink:#eef2f6;--mut:#9aa7b5;--line:#35414e;--acc:#6ea8ff;--on:#0d1724;--ok:#5fd393;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#141b22;--card:#1e2731;--ink:#eef2f6;--mut:#9aa7b5;--line:#35414e;--acc:#6ea8ff;--on:#0d1724;--ok:#5fd393;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main,nav{max-width:520px;margin:auto;padding:12px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+button,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 8px}
+button[aria-pressed=true],.go{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:700}
+h1{font:800 34px/1 "Arial Narrow",system-ui,sans-serif;margin:8px 0}
+.box{background:var(--card);border-radius:10px;padding:12px;margin:10px 0;border-left:8px solid var(--acc)}
+.box h2{font-size:18px;margin:0}small,p{color:var(--mut)}p{margin:4px 0 8px}
+.set{display:grid;grid-template-columns:1fr 1fr 56px;gap:6px;margin-top:6px;align-items:center}.set input{width:100%;min-width:0}
+.set .done{background:var(--ok);color:var(--bg)}a{color:var(--acc)}.wide{width:100%;margin-top:8px}
+</style></head><body>
+<nav id="nav"></nav><main id="m"></main>
+<script>
+const EX=[["Bici o elíptica",1,"8 min","Ritmo suave para calentar."],
+["Prensa de piernas",3,"12","Baja hasta unos 90° y no bloquees las rodillas."],
+["Press de pecho en máquina",3,"10","Espalda apoyada, no bloquees los codos."],
+["Jalón al pecho",3,"12","Lleva la barra a la parte alta del pecho."],
+["Press de hombro en máquina",2,"12","No arquees la zona lumbar."],
+["Plancha",3,"20 s","Cuerpo recto y abdomen apretado."],
+["Cinta inclinada",1,"10-15 min","Caminando, sin agarrarte fuerte."]];
+const MENU=[["Lunes","Avena con leche y plátano","Pollo, arroz integral y ensalada","Pollo a la plancha y verduras"],
+["Martes","Huevos revueltos y tostadas","Ternera magra, patata y tomate","Merluza y calabacín"],
+["Miércoles","Tostada con aguacate y huevo","Salmón, pasta integral y espinacas","Pavo, champiñones y ensalada"],
+["Jueves","Avena con fruta","Pollo al horno, arroz y verduras","Tortilla con verduras"],
+["Viernes","Huevos, tostadas y fruta","Dorada y quinoa con verduras","Pollo, champiñones y espárragos"],
+["Sábado","Tostadas con tomate y jamón","Comida libre con proteína y verdura","Ensalada con atún y huevo"],
+["Domingo","Avena con fruta y canela","Pollo con patatas y pimientos","Tortilla francesa y tomate"]];
+let mem={};
+try{mem=JSON.parse(localStorage.getItem("gt6"))||{}}catch(e){}
+const S=Object.assign({hist:[],pesos:[],kg:{},ses:{},corta:false},mem);
+const save=()=>{try{localStorage.setItem("gt6",JSON.stringify(S))}catch(e){}};
+const hoy=()=>new Date().toLocaleDateString("es-ES",{weekday:"short",day:"numeric",month:"short"});
+const $=id=>document.getElementById(id);
+const nEx=()=>S.corta?3:EX.length;
+let tab=0,msg="";
+function draw(){
+$("nav").innerHTML=["Entreno","Dieta","Historial","Peso"].map((t,i)=>`<button aria-pressed="${i==tab}" onclick="tab=${i};msg='';draw()">${t}</button>`).join("");
+let h="";
+if(tab==0){
+h=`<h1>Synergym</h1><p>Lunes, miércoles y viernes. Poco peso las dos primeras semanas: que te sobren 3 o 4 repeticiones.</p>
+<button aria-pressed="${!S.corta}" onclick="S.corta=false;save();draw()">Completo, 45 min</button> <button aria-pressed="${S.corta}" onclick="S.corta=true;save();draw()">Voy reventado</button>`;
+EX.slice(0,nEx()).forEach((e,i)=>{h+=`<div class="box"><h2>${e[0]}</h2><p>${e[1]} × ${e[2]}. ${e[3]}<br><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(e[0]+" técnica")}">Buscar vídeo</a></p>`;
+for(let s=0;s<e[1];s++){const k=i+"-"+s,d=S.ses[k];
+h+=`<div class="set"><small>Serie ${s+1}</small>${i>0&&i<5?`<input type="number" inputmode="decimal" aria-label="kg" placeholder="kg" value="${S.kg[k]||""}" onchange="S.kg['${k}']=this.value;save()">`:"<span></span>"}<button class="${d?"done":""}" aria-label="Serie hecha" aria-checked="${!!d}" role="checkbox" onclick="S.ses['${k}']=!S.ses['${k}'];save();draw()">✓</button></div>`}
+h+="</div>"});
+h+=`<button class="go wide" onclick="fin()">Guardar entreno</button><p role="status">${msg}</p>`}
+if(tab==1)h="<h1>Menú semanal</h1><p>Unas 1.800 kcal. Puedes intercambiar días.</p>"+MENU.map(d=>`<div class="box"><h2>${d[0]}</h2><p>Desayuno: ${d[1]}<br>Comida: ${d[2]}<br>Cena: ${d[3]}<br>Entre horas: fruta y yogur</p></div>`).join("");
+if(tab==2)h="<h1>Historial</h1>"+(S.hist.length?S.hist.map((x,i)=>`<div class="box"><h2>${x.f}</h2><p>${x.n} series hechas</p><button onclick="if(this.dataset.ok){S.hist.splice(${i},1);save();draw()}else{this.dataset.ok=1;this.textContent='Toca otra vez para borrar'}">Borrar</button></div>`).join(""):"<p>Marca tus series y guarda el primer entreno.</p>");
+if(tab==3)h=`<h1>Peso</h1><p>Objetivo: 85 kg</p><input id="p" type="number" step="0.1" inputmode="decimal" placeholder="kg de hoy"> <button class="go" onclick="peso()">Guardar peso</button>`+S.pesos.map(x=>`<div class="box"><h2>${x.v} kg</h2><p>${x.f}</p></div>`).join("");
+$("m").innerHTML=h}
+function peso(){const v=+$("p").value;if(v>0){S.pesos.unshift({f:hoy(),v});save();draw()}}
+function fin(){const n=Object.entries(S.ses).filter(([k,v])=>v&&parseInt(k)<nEx()).length;
+if(!n){msg="Marca al menos una serie con ✓.";return draw()}
+S.hist.unshift({f:hoy(),n});S.ses={};save();msg="Entreno guardado.";draw()}
+draw();
+</script></body></html>
